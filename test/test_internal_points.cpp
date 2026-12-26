@@ -83,15 +83,24 @@ void call_test_max_ball_sparse() {
     auto [center, radius, converged] =  max_inscribed_ball(Asp, b, maxiter, tol);
     auto [center2, radius2, converged2] =  max_inscribed_ball(A, b, maxiter, tol);
 
-    VT center_(4);
-    center_ << 0.207107, 0.5, 0.593398, 0.792893;
+    auto check_ball = [&](VT const& c, NT r, bool conv) {
+        CHECK(OP.is_in(Point(c)) == -1);
+        CHECK(std::abs(c[0] - NT(0.207107)) <= 1e-06);
+        CHECK(std::abs(c[1] - NT(0.5)) <= 1e-06);
+        // a2 is only constrained by a0 <= a2 <= 1, so any value in [0.5, 0.792893] is optimal
+        CHECK(c[2] >= NT(0.5) - 1e-06);
+        CHECK(c[2] <= NT(0.792893) + 1e-06);
+        CHECK(std::abs(c[3] - NT(0.792893)) <= 1e-06);
+        CHECK((A * c - b).maxCoeff() <= -r + 1e-06);
+        CHECK(std::abs(r - NT(0.207107)) <= 1e-06);
+        CHECK(conv);
+    };
 
-    CHECK(OP.is_in(Point(center)) == -1);
+    check_ball(center, radius, converged);
+    check_ball(center2, radius2, converged2);
+    CHECK(std::abs(radius - radius2) <= 1e-06);
+
     auto [E, x0, round_val] = inscribed_ellipsoid_rounding<MT, VT, NT>(OP, Point(center));
-    
-    CHECK((center - center_).norm() <= 1e-06);
-    CHECK(std::abs(radius - 0.207107) <= 1e-06);
-    CHECK(converged);
 }
 
 template <typename NT>
